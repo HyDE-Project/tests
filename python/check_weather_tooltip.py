@@ -278,6 +278,17 @@ class Table(unittest.TestCase):
         self.assertEqual(head.split(), ["Hour", "Temp", "Sky"])
         self.assertNotIn("%", rows[0])
 
+    def test_table_lines_forbid_wrapping(self):
+        # GTK wraps tooltip labels at 70 characters; a long sky description next to all
+        # seven chance columns is wider than that and used to break every row in two.
+        h = hour(desc="Moderate or heavy snow showers", chanceoffog="4", chanceoffrost="30", chanceofsnow="44")
+        text = w.build_forecast(report([day([h, hour("1200")])]), 0, 3)
+        table = [ln for ln in text.splitlines() if re.match(r"^\s*(Hour|\d|–)", plain(ln))]
+        self.assertEqual(len(table), 3)
+        self.assertGreater(w._width(plain(table[1])), 70)
+        for ln in table:
+            self.assertRegex(ln, r'^<span allow_breaks="false">.*</span>$')
+
     def test_no_trailing_whitespace_on_table_lines(self):
         _, text = self.rows([day([hour(), hour("1200", chanceoffog="9")])])
         for ln in text.splitlines():
